@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "NodSense - Google Docs Comment Analyzer",
+  "version": "1.1",
+  "description": "Analyze, summarize, and suggest replies for Google Docs comments using Gemini AI.",
+  "permissions": ["activeTab"],
+  "content_scripts": [
+    {
+      "matches": ["https://docs.google.com/document/d/*"],
+      "js": ["content_script.js"],
+      "css": ["style.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "128": "Logo.jpg"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["Logo.jpg"],
+      "matches": ["*://docs.google.com/*"]
+    }
+  ]
+}
