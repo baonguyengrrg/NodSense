@@ -1,0 +1,19 @@
+cat <<EOF > .gitignore
+# Môi trường ảo Python
+venv/
+__pycache__/
+*.pyc
+
+# Các Model AI cục bộ (Quá nặng, không push)
+my_local_summarizer/
+my_local_generator/
+
+# Các file biên dịch của C/C++
+*.so
+*.o
+nodsense.bin
+train_app
+
+# Cấu hình IDE
+.vscode/
+EOF
