@@ -158,7 +158,8 @@ async function callLocalEngine(text) {
     suggested_reply: data.suggested_reply,
     reply_professional: data.reply_professional || data.suggested_reply, 
     reply_friendly: data.reply_friendly || data.suggested_reply,         
-    reply_concise: data.reply_concise || data.suggested_reply
+    reply_concise: data.reply_concise || data.suggested_reply,
+    simple_summary: data.simple_summary || "No quick summary available."
   };
 }
 
@@ -237,6 +238,13 @@ function createDashboardHTML() {
                     <strong style="color:#fff; font-size: 15px; display: block; margin-top: -5px; margin-bottom: 10px; margin-left: 20px; letter-spacing: 0.5px; font-weight: 800;">SUGGESTED REPLY</strong>
                     <p id="ns-suggested-reply" style="font-size:14px; color: #fff; line-height: 1.5; margin-left: 20px; margin-bottom: 0;"></p>
                 </div>
+                <div id="ns-simple-summary-block" style="display:none; margin-top: 20px; background: #2c3e50; padding: 15px 15px 15px 20px; border-radius: 12px; position: relative; border: 1px solid #4a5d73;">                    
+                    <div style="position: absolute; top: -15px; left: -10px; width: 34px; height: 34px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">
+                        <i class="fas fa-bolt" style="font-size: 18px; color: #2c3e50;"></i>
+                    </div>
+                    <strong style="color:#fff; font-size: 15px; display: block; margin-top: -5px; margin-bottom: 10px; margin-left: 20px; letter-spacing: 0.5px; font-weight: 800;">SUMMARY</strong>            
+                    <p id="ns-simple-summary-text" style="font-size:14px; color: #e2e8f0; line-height: 1.5; margin-left: 20px; margin-bottom: 0; font-style: italic;"></p>
+                </div>
             </div>
         </div>
 
@@ -273,6 +281,9 @@ function createDashboardHTML() {
         </div>
         <div class="ns-icon" id="btn-analyze-all" style="cursor:pointer; font-size:22px; color: #1e293b; transition: all 0.2s;" title="History / All Comments">
             <i class="fas fa-chart-pie"></i>
+        </div>
+        <div class="ns-icon" id="btn-toggle-summary" style="cursor:pointer; font-size:22px; color: #1e293b; transition: all 0.2s;" title="Toggle Quick Summary">
+            <i class="fas fa-align-left"></i>
         </div>
       </div>
     </div>
@@ -391,7 +402,15 @@ function createDashboardHTML() {
           document.getElementById('ns-global-loading').innerText = "System Error: Cannot process Bulk Analysis!";
       }
   };
-
+  // EVENT: ICON 3 - SUMMARY BUTTON
+  document.getElementById('btn-toggle-summary').onclick = () => {
+      const summaryBlock = document.getElementById('ns-simple-summary-block');
+      if (summaryBlock.style.display === 'none') {
+          summaryBlock.style.display = 'block';
+      } else {
+          summaryBlock.style.display = 'none';
+      }
+  };
   setupDraggable();
 }
 
@@ -409,6 +428,7 @@ function renderSingleResult(data) {
     analysisEl.style.color = pct >= 70 ? '#4ade80' : (pct >= 40 ? '#facc15' : '#ef4444');
     
     document.getElementById('ns-suggested-reply').innerText = data.suggested_reply;
+    document.getElementById('ns-simple-summary-text').innerText = data.simple_summary;
     currentCommentData = data;
 }
 
