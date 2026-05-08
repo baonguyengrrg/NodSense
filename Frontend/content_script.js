@@ -2,14 +2,16 @@ const EXT_NAME = "NodSense";
 let dashboardEl = null;
 let currentCommentData = null; 
 let currentTargetData = null; 
-// TÍNH NĂNG MỚI: BỘ NHỚ CACHE ĐỂ KHÔNG TỐN REQUEST KHI TẮT BẬT LẠI
+
+// NEW FEATURE: CACHE MEMORY TO AVOID REDUNDANT REQUESTS
 let resultCache = {
-    single: {}, // Lưu theo dạng text_comment: data
-    global: null // Lưu dữ liệu phân tích toàn bộ
+    single: {}, // Stored as text_comment: data
+    global: null // Stores global analysis data
 };
 let isDragging = false;
 let currentX, currentY, initialX, initialY;
 let xOffset = 0, yOffset = 0;
+
 function init() {
   if (!document.getElementById('ns-font-awesome')) {
       const link = document.createElement('link');
@@ -22,30 +24,30 @@ function init() {
       const style = document.createElement('style');
       style.id = 'ns-custom-style';
       style.innerHTML = `
-        /* Định hình lại icon */
+        /* Reshape the icon */
         .ns-icon {
             position: relative !important;
-            padding-bottom: 8px !important; /* Đẩy thanh trắng xuống một xíu cho thoáng */
+            padding-bottom: 8px !important; /* Push the white bar down slightly for spacing */
             transition: all 0.2s ease !important;
         }
-        /* Khử sạch cái nền đen thui khi hover */
+        /* Remove the dark background on hover */
         .ns-icon:hover {
             background-color: transparent !important; 
         }
-        /* Tạo thanh gạch ngang vô hình ở dưới đáy */
+        /* Create an invisible horizontal bar at the bottom */
         .ns-icon::after {
             content: '';
             position: absolute;
             bottom: 0;
             left: 50%;
             transform: translateX(-50%);
-            width: 20px; /* Độ dài của thanh trắng */
-            height: 4px; /* Độ dày của thanh trắng */
+            width: 20px; /* Length of the white bar */
+            height: 4px; /* Thickness of the white bar */
             background-color: transparent; 
             border-radius: 4px;
             transition: background-color 0.2s ease;
         }
-        /* Hiện thanh trắng lên khi di chuột vào (Hover) hoặc khi đang chọn (Active) */
+        /* Show the white bar on hover or when active */
         .ns-icon:hover::after, .ns-icon.active::after {
             background-color: white !important;
         }
@@ -55,8 +57,9 @@ function init() {
   createDashboardHTML();
   setupDocsObserver();
 }
+
 // ==========================================
-// 1. INJECT NÚT NODSENSE VÀO GOOGLE DOCS
+// 1. INJECT NODSENSE BUTTON INTO GOOGLE DOCS
 // ==========================================
 function setupDocsObserver() {
   const observer = new MutationObserver((mutations) => {
@@ -72,6 +75,7 @@ function setupDocsObserver() {
   observer.observe(document.body, { childList: true, subtree: true });
   document.querySelectorAll('.docos-replyview, .docos-anchoredreplyview').forEach(injectNodSenseButton);
 }
+
 function injectNodSenseButton(commentBlock) {
   if (commentBlock.querySelector('.ns-trigger-btn')) return; 
   commentBlock.style.paddingLeft = '36px';
@@ -136,17 +140,18 @@ function injectNodSenseButton(commentBlock) {
 }
 
 // ==========================================
-// GỌI VỀ SERVER LOCAL CỦA NHÓM MÀY
+// 2. CALL LOCAL SERVER
 // ==========================================
-async function callGeminiAPI(text) {
+async function callLocalEngine(text) {
   const response = await fetch("http://localhost:8000/analyze", {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: text })
   });
-  if (!response.ok) throw new Error("Lỗi kết nối Server Local!");
+  if (!response.ok) throw new Error("Local Server connection error!");
   const data = await response.json();
-  // Map đúng format để Dashboard NodSense đọc được
+  
+  // Map to correct format for NodSense Dashboard
   return {
     analysis: data.summary,
     percentage: Math.round(data.score * 100),
@@ -156,6 +161,7 @@ async function callGeminiAPI(text) {
     reply_concise: data.reply_concise || data.suggested_reply
   };
 }
+
 async function callLocalBulkAnalysis(commentsArray) {
   const response = await fetch("http://localhost:8000/analyze_bulk", {
     method: 'POST',
@@ -163,12 +169,13 @@ async function callLocalBulkAnalysis(commentsArray) {
     body: JSON.stringify({ comments: commentsArray })
   });
 
-  if (!response.ok) throw new Error("Lỗi kết nối Server Local!");
+  if (!response.ok) throw new Error("Local Server connection error!");
 
   return await response.json();
 }
+
 // ==========================================
-// 3. UI DASHBOARD (SÁT VỚI HÌNH ẢNH YÊU CẦU)
+// 3. UI DASHBOARD (MATCHING REQUESTED IMAGE)
 // ==========================================
 function createDashboardHTML() {
   if (document.getElementById('nodsense-dashboard')) return;
@@ -193,8 +200,7 @@ function createDashboardHTML() {
   `;
 
   dashboardEl.innerHTML = `
-  <!-- HEADER -->
-    <div class="ns-header-drag-handle" style="position: relative; z-index: 10; display: flex; justify-content: space-between; align-items: center; background-color: #4c6076 !important; width: 100% !important; min-height: 65px !important; box-sizing: border-box !important; padding: 0 20px !important; border-bottom: 1px solid #333; cursor: move; flex-shrink: 0;">
+  <div class="ns-header-drag-handle" style="position: relative; z-index: 10; display: flex; justify-content: space-between; align-items: center; background-color: #4c6076 !important; width: 100% !important; min-height: 65px !important; box-sizing: border-box !important; padding: 0 20px !important; border-bottom: 1px solid #333; cursor: move; flex-shrink: 0;">
       <div class="ns-brand-ns" style="display: flex; align-items: center; gap: 12px;">
         <img src="${chrome.runtime.getURL('Logo.jpg')}" style="width: 34px !important; height: 34px !important; border-radius: 8px !important; object-fit: cover !important; display: block !important;"> 
         <span style="font-weight:bold !important; color:#ffffff !important; font-size: 22px !important; letter-spacing: 0.5px !important; margin: 0 !important; font-family: sans-serif !important;">NodSense</span>
@@ -202,13 +208,10 @@ function createDashboardHTML() {
       <div id="ns-close-top" style="cursor:pointer; color:#e74c3c !important; font-weight:bold !important; font-size: 22px !important; padding: 5px !important; line-height: 1 !important;">✖</div>
     </div>
     
-    <!-- BODY (CONTENT + SIDEBAR) -->
     <div style="display: flex; flex: 1; height: 100%; position: relative; overflow: hidden;">
       
-      <!-- CONTENT CHÍNH -->
       <div class="ns-content-ns" style="position: relative; flex: 1; height: 100%; padding: 20px 15px; overflow-y: auto; background: #0d2a4a; color: #fff; box-sizing: border-box; margin: 0;">
         
-        <!-- ================= VIEW 1: SINGLE COMMENT ================= -->
         <div id="ns-single-view">
             <div class="ns-comment-header" style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
                 <img id="ns-comment-avatar" src="" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid #444;">
@@ -218,7 +221,6 @@ function createDashboardHTML() {
                 </div>
             </div>
             
-            <!-- Hộp Comment có nền xám (như UI) -->
             <div id="ns-comment-text" style="background: rgba(255,255,255,0.1); padding: 8px 12px; border-left: 2px solid #ccc; margin-bottom:10px; font-size:13px; color: #cbd5e1;"></div>
             
             <div id="ns-single-loading" style="display:none; color:#facc15; font-size: 13px; margin-top: 15px;">
@@ -226,10 +228,8 @@ function createDashboardHTML() {
             </div>
             
             <div id="ns-single-result" style="display:none; margin-top: 15px;">
-                <!-- Dòng Analysis: Chữ nghiêng, không background, màu linh hoạt -->
                 <p id="ns-single-analysis" style="font-style: italic; font-weight: bold; font-size: 13px; line-height: 1.4; margin-bottom: 30px;"></p>
                 
-                <!-- Hộp Suggestion Robot (Màu Teal chuẩn UI) -->
                 <div style="background: #3f887b; padding: 15px 15px 15px 20px; border-radius: 12px; position: relative;">
                     <div style="position: absolute; top: -15px; left: -10px; width: 34px; height: 34px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">
                         <i class="fas fa-robot" style="font-size: 20px; color: #3f887b;"></i>
@@ -240,7 +240,6 @@ function createDashboardHTML() {
             </div>
         </div>
 
-        <!-- ================= VIEW 2: GLOBAL ANALYSIS ================= -->
         <div id="ns-global-view" style="display:none;">
             <div id="ns-global-loading" style="display:none; color:#facc15; font-size: 13px; margin-bottom: 15px;">
                <span style="display:inline-block; animation: spin 1s linear infinite;">⏳</span> Live Analysis Active...
@@ -248,7 +247,6 @@ function createDashboardHTML() {
             
             <div id="ns-global-content" style="margin-bottom: 20px;"></div>
             
-            <!-- Thanh Bottom Overall Consensus -->
             <div id="ns-global-footer" style="display:none; margin-top: 10px;">
                 <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px;">
                     <strong style="color: #facc15; font-size: 14px;">Overall Consensus:</strong>
@@ -281,13 +279,13 @@ function createDashboardHTML() {
   `;
   document.body.appendChild(dashboardEl);
   
-  // Đóng Dashboard
+  // Close Dashboard
   const btnClose = document.getElementById('ns-close-top');
   btnClose.onclick = () => dashboardEl.classList.add('ns-hiddenns');
   btnClose.onmouseenter = () => btnClose.style.transform = "scale(1.3)";
   btnClose.onmouseleave = () => btnClose.style.transform = "scale(1)";
 
-  // SỰ KIỆN: ICON 1 - PHÂN TÍCH SINGLE
+  // EVENT: ICON 1 - SINGLE ANALYSIS
   document.getElementById('btn-analyze-single').onclick = async () => {
       document.getElementById('ns-single-view').style.display = 'block';
       document.getElementById('ns-global-view').style.display = 'none';
@@ -296,7 +294,7 @@ function createDashboardHTML() {
       
       const text = currentTargetData.text;
       
-      // Lấy từ Cache nếu đã phân tích
+      // Retrieve from Cache if already analyzed
       if (resultCache.single[text]) {
           renderSingleResult(resultCache.single[text]);
           return;
@@ -306,98 +304,99 @@ function createDashboardHTML() {
       document.getElementById('ns-single-result').style.display = 'none';
 
       try {
-          const data = await callGeminiAPI(text);
-          resultCache.single[text] = data; // Lưu cache
+          const data = await callLocalEngine(text);
+          resultCache.single[text] = data; // Save to cache
           renderSingleResult(data);
       } catch (e) {
-          document.getElementById('ns-single-loading').innerText = "Lỗi Rate Limit. Chờ 60s.";
+          document.getElementById('ns-single-loading').innerText = "Local Server Error: C++ Backend not responding.";
       }
   };
 
-  // SỰ KIỆN: ICON 2 - ĐỔI TONE
+  // EVENT: ICON 2 - CHANGE TONE
   document.getElementById('btn-tone').onclick = () => {
     const m = document.getElementById('tone-menu');
     m.style.display = m.style.display === 'block' ? 'none' : 'block';
   };
-document.querySelectorAll('[data-tone]').forEach(el => {
-  el.onclick = (e) => {
-      e.stopPropagation(); 
-      const selectedTone = el.getAttribute('data-tone'); 
-      if(currentCommentData && currentCommentData[selectedTone]) {
-          const replyBox = document.getElementById('ns-suggested-reply');          
-          replyBox.style.transition = "opacity 0.15s ease";
-          replyBox.style.opacity = 0;
+  
+  document.querySelectorAll('[data-tone]').forEach(el => {
+    el.onclick = (e) => {
+        e.stopPropagation(); 
+        const selectedTone = el.getAttribute('data-tone'); 
+        if(currentCommentData && currentCommentData[selectedTone]) {
+            const replyBox = document.getElementById('ns-suggested-reply');          
+            replyBox.style.transition = "opacity 0.15s ease";
+            replyBox.style.opacity = 0;
+            
+            setTimeout(() => {
+                replyBox.innerText = currentCommentData[selectedTone];
+                replyBox.style.opacity = 1;
+            }, 150);
+        }
+        
+        // Close menu
+        document.getElementById('tone-menu').style.display = 'none';
+    };
+  });
+
+  document.getElementById('btn-analyze-all').onclick = async () => {
+      document.getElementById('ns-single-view').style.display = 'none';
+      document.getElementById('ns-global-view').style.display = 'block';
+
+      document.getElementById('ns-global-loading').style.display = 'block';
+      document.getElementById('ns-global-footer').style.display = 'none';
+      document.getElementById('ns-global-content').innerHTML = '';
+
+      // 1. Collect comment list with authors
+      const commentsData = [];
+      document.querySelectorAll('.docos-content-author-block-content, .docos-replyview-body').forEach(node => {
+          const text = node.innerText.trim();
+          if (!text) return;
+
+          let author = "User";
+          let avatar = "https://lh3.googleusercontent.com/a/default-user"; 
+          let time = "";
           
-          setTimeout(() => {
-              replyBox.innerText = currentCommentData[selectedTone];
-              replyBox.style.opacity = 1;
-          }, 150);
+          // Find container holding the entire comment for this user
+          const container = node.closest('.docos-commentview, .docos-replyview, .docos-comment-author-block');
+          if (container) {
+              // Get name
+              const nameNode = container.querySelector('.docos-authorname, .docos-author');
+              if (nameNode) author = nameNode.innerText.trim();
+              
+              // Get comment time
+              const timeNode = container.querySelector('.docos-timestamp, .docos-replyview-timestamp');
+              if (timeNode) time = timeNode.innerText.trim();
+              
+              // GET THE EXACT IMAGE DISPLAYED BY GOOGLE
+              const imgEl = container.querySelector('img');
+              if (imgEl && imgEl.src) avatar = imgEl.src;
+          }
+          commentsData.push({ author, text, avatar, time }); 
+      });
+
+      if (commentsData.length === 0) {
+          document.getElementById('ns-global-loading').innerText = "No comments found.";
+          return;
       }
-      
-      // Đóng menu
-      document.getElementById('tone-menu').style.display = 'none';
+
+      try {
+          // 2. Call Bulk Analysis function
+          const data = await callLocalBulkAnalysis(commentsData);
+          
+          // 3. Use renderGlobalResult function to draw the list
+          renderGlobalResult(data); 
+          
+      } catch (e) {
+          console.error("Detailed error:", e); 
+          document.getElementById('ns-global-loading').innerText = "System Error: Cannot process Bulk Analysis!";
+      }
   };
-});
-
-  // Thay thế đoạn từ dòng 318 đến dòng 356:
-// Thay thế tại dòng 318
-document.getElementById('btn-analyze-all').onclick = async () => {
-    document.getElementById('ns-single-view').style.display = 'none';
-    document.getElementById('ns-global-view').style.display = 'block';
-
-    document.getElementById('ns-global-loading').style.display = 'block';
-    document.getElementById('ns-global-footer').style.display = 'none';
-    document.getElementById('ns-global-content').innerHTML = '';
-
-    // 1. Thu thập danh sách comment kèm tác giả
-    // Thay thế đoạn từ dòng 328 đến 344
-const commentsData = [];
-document.querySelectorAll('.docos-content-author-block-content, .docos-replyview-body').forEach(node => {
-    const text = node.innerText.trim();
-    if (!text) return;
-
-    let author = "User";
-    let avatar = "https://lh3.googleusercontent.com/a/default-user"; 
-    let time = "";
-    // Tìm container chứa toàn bộ comment của người này
-    const container = node.closest('.docos-commentview, .docos-replyview, .docos-comment-author-block');
-    if (container) {
-        // Lấy tên
-        const nameNode = container.querySelector('.docos-authorname, .docos-author');
-        if (nameNode) author = nameNode.innerText.trim();
-        // Lấy comment
-        const timeNode = container.querySelector('.docos-timestamp, .docos-replyview-timestamp');
-        if (timeNode) time = timeNode.innerText.trim();
-        // LẤY ĐÚNG ẢNH GOOGLE ĐANG HIỂN THỊ
-        const imgEl = container.querySelector('img');
-        if (imgEl && imgEl.src) avatar = imgEl.src;
-    }
-    commentsData.push({ author, text, avatar, time }); // Gửi cả bộ 3 thông tin
-});
-
-    if (commentsData.length === 0) {
-        document.getElementById('ns-global-loading').innerText = "Không tìm thấy comment nào.";
-        return;
-    }
-
-    try {
-        // 2. Gọi hàm Bulk Analysis mới
-        const data = await callLocalBulkAnalysis(commentsData);
-        
-        // 3. Dùng hàm renderGlobalResult có sẵn (dòng 381) để vẽ danh sách
-        renderGlobalResult(data); 
-        
-    } catch (e) {
-        console.error("Lỗi chi tiết:", e); // Bắn log ra F12 để dễ soi nếu bị lại
-        document.getElementById('ns-global-loading').innerText = "Lỗi Gemini API: Không đọc được dữ liệu!";
-    }
-};
 
   setupDraggable();
 }
 
 // ==========================================
-// HÀM RENDER UI SAU KHI CÓ DATA
+// RENDER UI AFTER GETTING DATA
 // ==========================================
 function renderSingleResult(data) {
     document.getElementById('ns-single-loading').style.display = 'none';
@@ -439,32 +438,33 @@ function renderGlobalResult(data) {
     document.getElementById('ns-global-content').innerHTML = html;
     
     document.getElementById('ns-global-overall-pct').innerText = `${data.overall_percentage}%`;
-    // Thanh Marker trượt dựa vào %
+    
+    // Marker bar slides based on %
     document.getElementById('ns-global-marker').style.left = `calc(${data.overall_percentage}% - 2px)`;
 }
 
 // ==========================================
-// MỞ DASHBOARD NHƯNG CHƯA PHÂN TÍCH
+// OPEN DASHBOARD WITHOUT ANALYZING YET
 // ==========================================
 function openDashboard(data) {
   currentTargetData = data;
   dashboardEl.classList.remove('ns-hiddenns');
   
-  // Mặc định luôn hiện view Single
+  // Default to showing Single view
   document.getElementById('ns-single-view').style.display = 'block';
   document.getElementById('ns-global-view').style.display = 'none';
   
-  // Set thông tin người dùng
+  // Set user info
   document.getElementById('ns-comment-avatar').src = data.avatar;
   document.getElementById('ns-comment-author').innerText = data.author;
   document.getElementById('ns-comment-time').innerText = data.time;
   document.getElementById('ns-comment-text').innerText = data.text;
   
-  // Nếu đã phân tích rồi thì hiện lại ngay
+  // If already analyzed, show immediately
   if (resultCache.single[data.text]) {
       renderSingleResult(resultCache.single[data.text]);
   } else {
-      // Nếu chưa thì ẩn hết result, chờ bấm nút sách
+      // If not, hide all results, wait for book button click
       document.getElementById('ns-single-loading').style.display = 'none';
       document.getElementById('ns-single-result').style.display = 'none';
   }
@@ -488,43 +488,5 @@ function setupDraggable() {
     }
   };
 }
-// Dán vào sau dòng 427 (cuối file)
-async function handleAggregateAnalysis() {
-    // 1. Quét toàn bộ nội dung comment trên Google Docs dựa trên các class có sẵn
-    const commentNodes = document.querySelectorAll('.docos-content-author-block-content, .docos-replyview-body'); //
-    const allComments = Array.from(commentNodes)
-                             .map(node => node.innerText.trim())
-                             .filter(text => text.length > 0)
-                             .join(" | ");
 
-    if (!allComments) {
-        alert("Không tìm thấy comment nào!");
-        return;
-    }
-
-    // Hiện loading cho View Global
-    document.getElementById('ns-global-loading').style.display = 'block'; //
-    document.getElementById('ns-global-content').innerHTML = '';
-
-    try {
-        const response = await fetch("http://localhost:8000/summarize_all", {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ text: allComments })
-        });
-
-        const result = await response.json();
-
-        // Hiển thị kết quả vào khung Global View
-        document.getElementById('ns-global-loading').style.display = 'none'; //
-        document.getElementById('ns-global-content').innerHTML = `
-            <div style="color: #facc15; font-weight: bold; margin-bottom: 10px;">GROUP INSIGHT:</div>
-            <div style="font-style: italic; line-height: 1.4;">"${result.vibe}"</div>
-            <hr style="border: 0.5px solid #444; margin: 15px 0;">
-            <div style="font-size: 12px; color: #cbd5e1;">${result.summary}</div>
-        `;
-    } catch (error) {
-        document.getElementById('ns-global-loading').innerText = "Lỗi kết nối Server Local!";
-    }
-}
 init();

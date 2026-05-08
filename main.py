@@ -78,6 +78,7 @@ DEMO_CASES = {
         "reply_friendly": "Glad you like it! Don't worry about the setup, I'll ping you right now and we can get it configured together!",
         "reply_concise": "I will message you directly to help configure launch.json."
     }
+    
 }
 # CỔNG 1: PHÂN TÍCH ĐƠN LẺ (Cho nút quyển sách 📖)
 @app.post("/analyze")
