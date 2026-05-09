@@ -113,4 +113,4 @@ Instead of relying on cloud APIs, **NodSense** now operates on a custom-built ar
 * **🛡️ Privacy-by-Design:** Processing 100% of the data on-device guarantees absolute security for enterprise information, turning data privacy into a core competitive advantage.
 * **📈 Scalability:** Our ultra-lightweight C++ core allows the system to update its weights (`nodsense.bin`) on the fly without the need for expensive GPUs, paving the way for seamless expansion to Mobile and Desktop platforms.
 
-> *"We don't just use AI; we build it. Our solution delivers local processing, uncompromising privacy, and high-speed performance."*
+## *"We don't just use AI; we build it. Our solution delivers local processing, uncompromising privacy, and high-speed performance."*
