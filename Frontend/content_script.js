@@ -225,7 +225,7 @@ function createDashboardHTML() {
             <div id="ns-comment-text" style="background: rgba(255,255,255,0.1); padding: 8px 12px; border-left: 2px solid #ccc; margin-bottom:10px; font-size:13px; color: #cbd5e1;"></div>
             
             <div id="ns-single-loading" style="display:none; color:#facc15; font-size: 13px; margin-top: 15px;">
-               <span style="display:inline-block; animation: spin 1s linear infinite;">⏳</span> Live Analysis Active...
+               <span style="display:inline-block; animation: spin 1s linear infinite;"></span> Live Analysis Active...
             </div>
             
             <div id="ns-single-result" style="display:none; margin-top: 15px;">
