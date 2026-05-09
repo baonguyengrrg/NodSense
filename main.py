@@ -1,106 +1,84 @@
-import os
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from typing import List
-from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
-import nodsense_engine
+from transformers import AutoModelForCausalLM, AutoTokenizer
+import torch
+import os
+import nodsense_engine  # Tên thư viện C++ sau khi compile
 
-# 1. ĐỊNH NGHĨA KHUÔN DỮ LIỆU (PYDANTIC)
+app = FastAPI()
+
 class RequestData(BaseModel):
     text: str
 
-class CommentItem(BaseModel):
-    author: str
-    text: str
-    avatar: str
-    time: str = ""
-
-class BulkInput(BaseModel):
-    comments: List[CommentItem]
-
-# 2. KHỞI TẠO SERVER & MODELS
-app = FastAPI()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
-
-print("Loading local NLP model...")
-generator_model = AutoModelForSeq2SeqLM.from_pretrained("./my_local_generator")
-tokenizer = AutoTokenizer.from_pretrained("./my_local_generator")
-
+# --- 1. KHỞI TẠO C++ ENGINE ---
 print("Initializing C++ NodSense Engine...")
 net = nodsense_engine.Layers()
+# Cấu trúc mạng giả định: Input(2) -> Hidden(4) -> Output(1)
 net.addLayer(2, 4)
 net.addLayer(4, 1)
+
 if os.path.exists("nodsense.bin"):
     net.loadModel("nodsense.bin")
     print("C++ Weights loaded.")
+else:
+    print("Warning: nodsense.bin not found. Please compile and run train.cpp first.")
 
-# 3. ENDPOINTS
+# --- 2. KHỞI TẠO QWEN 2.5-1.5B ---
+print("Loading Qwen 2.5-1.5B...")
+model_id = "Qwen/Qwen2.5-1.5B-Instruct"
+
+tokenizer = AutoTokenizer.from_pretrained(model_id)
+# Sử dụng device_map="auto" để tự động tối ưu trên phần cứng
+model = AutoModelForCausalLM.from_pretrained(
+    model_id,
+    torch_dtype="auto",
+    device_map="auto"
+)
+
 @app.post("/analyze")
-async def analyze_text(request: RequestData):
-    text = request.text
+async def analyze(data: RequestData):
+    # 1. Trích xuất đặc trưng để feed vào C++ (Giả lập logic của NodSense)
+    words = data.text.split()
+    f1 = min(len(words) / 20.0, 1.0)
+    f2 = 0.5  # Feature mặc định
     
-    # LUỒNG 1: C++ SCORING
-    f1 = min(len(text.split()) / 20.0, 1.0)
-    pos_words = ["great", "good", "agree", "perfect", "thanks"]
-    neg_words = ["bad", "wrong", "broken", "issue", "fail"]
-    p_count = sum(1 for w in pos_words if w in text.lower())
-    n_count = sum(1 for w in neg_words if w in text.lower())
-    f2 = max(0.0, min(1.0, 0.5 + (p_count * 0.1) - (n_count * 0.1)))
+    # 2. C++ Engine xử lý và trả về điểm số
+    cpp_score = net.forward([f1, f2])[0]
     
-    score = net.forward([f1, f2])[0]
-    final_score = round(float(score), 4)
-
-    # LUỒNG 2: GENERATIVE AI
-    prompt = f"paraphrase: Make this polite and professional - {text}"
-    inputs = tokenizer(prompt, return_tensors="pt")
-    
-    outputs = generator_model.generate(
-        inputs.input_ids, 
-        max_length=100, 
-        min_length=10, 
-        num_beams=5,             # Tăng lượng nhánh tìm kiếm
-        do_sample=True,          # Bắt buộc AI phải sáng tạo, không được lười
-        temperature=0.7,         # Mức độ "nảy số" (0.7 là mức hoàn hảo cho viết lại)
-        repetition_penalty=2.5,  # Phạt nặng việc copy/lặp lại từ cũ
-        early_stopping=True
+    # 3. Chuyển đổi điểm số thành Context cho Qwen
+    status = "Tốt" if cpp_score >= 0.5 else "Cần cải thiện"
+    prompt = (
+        f"Hệ thống phân tích C++ chấm điểm đoạn văn bản sau là {cpp_score:.2f} ({status}).\n"
+        f"Văn bản: '{data.text}'\n"
+        f"Dựa vào điểm số này, hãy phân tích lỗi (nếu có) và đề xuất cách viết lại sao cho thuyết phục hơn."
     )
-    suggestion = tokenizer.decode(outputs[0], skip_special_tokens=True)
-    
-    # Một mẹo nhỏ: Nếu AI vẫn cứng đầu trả về y hệt câu gốc, thêm 1 rule fallback
-    if suggestion.strip().lower() == text.strip().lower():
-        suggestion = "Thank you for your feedback. Let's discuss this further to clarify the points."
 
-    # CHỈ TRẢ VỀ ĐÚNG 2 BIẾN NÀY
+    messages = [
+        {"role": "system", "content": "Bạn là trợ lý AI phân tích ngôn ngữ chuyên nghiệp."},
+        {"role": "user", "content": prompt}
+    ]
+    
+    text_input = tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=True
+    )
+    
+    model_inputs = tokenizer([text_input], return_tensors="pt").to(model.device)
+    
+    generated_ids = model.generate(
+        **model_inputs,
+        max_new_tokens=256
+    )
+    
+    # Lọc phần prompt ra khỏi output
+    generated_ids = [
+        output_ids[len(input_ids):] for input_ids, output_ids in zip(model_inputs.input_ids, generated_ids)
+    ]
+    
+    response = tokenizer.batch_decode(generated_ids, skip_special_tokens=True)[0]
+
     return {
-        "score": final_score,
-        "suggestion": suggestion
+        "cpp_score": cpp_score,
+        "qwen_analysis": response
     }
-
-@app.post("/analyze_bulk")
-async def analyze_bulk(data: BulkInput):
-    results = []
-    total_score = 0
-    count = 0
-    
-    for item in data.comments:
-        f1 = min(len(item.text.split()) / 20.0, 1.0)
-        score = net.forward([f1, 0.5])[0] 
-        total_score += score
-        count += 1
-        
-        results.append({
-            "author": item.author,
-            "text": item.text,
-            "percentage": int(score * 100),
-            "analysis": "AI Analyzed"
-        })
-        
-    overall = int((total_score / count) * 100) if count > 0 else 0
-    return {"comments": results, "overall_percentage": overall}

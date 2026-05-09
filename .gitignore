@@ -1,19 +1,38 @@
-cat <<EOF > .gitignore
-# Môi trường ảo Python
+# ==================================
+# NodSense (.gitignore)
+# ==================================
+
+# 1. Môi trường Python (Rất nặng, KHÔNG BAO GIỜ PUSH)
 venv/
+env/
+.env
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.pytest_cache/
 
-# Các Model AI cục bộ (Quá nặng, không push)
-my_local_summarizer/
-my_local_generator/
-
-# Các file biên dịch của C/C++
-*.so
+# 2. Các file biên dịch của C++ (Chỉ dùng được trên máy build)
 *.o
-nodsense.bin
-train_app
+*.so
+*.out
+*.exe
+build/
+bin/
 
-# Cấu hình IDE
+# 3. Trọng số Mô hình & Dữ liệu (Để tránh quá dung lượng GitHub)
+nodsense.bin
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+models/
+data/
+
+# 4. Các file hệ thống & Editor
 .vscode/
-EOF
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
