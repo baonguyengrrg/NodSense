@@ -153,13 +153,13 @@ async function callLocalEngine(text) {
   
   // Map to correct format for NodSense Dashboard
   return {
-    analysis: data.summary,
+    analysis: data.suggestion, // Use suggestion from backend
     percentage: Math.round(data.score * 100),
-    suggested_reply: data.suggested_reply,
-    reply_professional: data.reply_professional || data.suggested_reply, 
-    reply_friendly: data.reply_friendly || data.suggested_reply,         
-    reply_concise: data.reply_concise || data.suggested_reply,
-    simple_summary: data.simple_summary || "No quick summary available."
+    suggested_reply: data.suggestion, // Use suggestion from backend
+    reply_professional: data.suggestion, 
+    reply_friendly: data.suggestion,         
+    reply_concise: data.suggestion,
+    simple_summary: data.suggestion
   };
 }
 
