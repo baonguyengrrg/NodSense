@@ -109,7 +109,7 @@ A high-performance sentiment-scoring engine implemented from scratch in C++ to e
 Instead of relying on cloud APIs, **NodSense** now operates on a custom-built architecture designed to optimize both performance and security:
 
 * **⚙️ Custom C++ MLP Engine:** We built our own Multi-Layer Perceptron (MLP) neural network in C++ to calculate Stance Scores with near 0ms latency. The system is highly personalizable, learning directly from local `data.jsonl` files.
-* **🧠 Offline NLP (Edge Computing):** By running pre-trained models like T5 or BART locally, NodSense completely eliminates API costs and network dependencies, ensuring smooth operation even without an internet connection.
+* **🧠 Offline NLP (Edge Computing):** By running advanced pre-trained models like **Qwen 2.5** locally, NodSense completely eliminates API costs and network dependencies, ensuring smooth operation even without an internet connection.
 * **🛡️ Privacy-by-Design:** Processing 100% of the data on-device guarantees absolute security for enterprise information, turning data privacy into a core competitive advantage.
 * **📈 Scalability:** Our ultra-lightweight C++ core allows the system to update its weights (`nodsense.bin`) on the fly without the need for expensive GPUs, paving the way for seamless expansion to Mobile and Desktop platforms.
 
