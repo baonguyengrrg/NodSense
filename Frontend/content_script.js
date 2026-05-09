@@ -143,28 +143,45 @@ function injectNodSenseButton(commentBlock) {
 // 2. CALL LOCAL SERVER
 // ==========================================
 async function callLocalEngine(text) {
-  const response = await fetch("http://localhost:8000/analyze", {
+  // Thay localhost bằng IP trực tiếp để tránh lỗi mạng
+  const response = await fetch("http://127.0.0.1:8000/analyze", {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: text })
   });
+  
   if (!response.ok) throw new Error("Local Server connection error!");
   const data = await response.json();
   
-  // Map to correct format for NodSense Dashboard
+  // ĐÓN ĐÚNG BIẾN TỪ PYTHON VÀ ÁP DỤNG FALLBACK
+  const validScore = data.score !== undefined ? data.score : 0;
+  const validSuggestion = data.suggestion || "Analyzing intent...";
+
   return {
-    analysis: data.suggestion, // Use suggestion from backend
-    percentage: Math.round(data.score * 100),
-    suggested_reply: data.suggestion, // Use suggestion from backend
-    reply_professional: data.suggestion, 
-    reply_friendly: data.suggestion,         
-    reply_concise: data.suggestion,
-    simple_summary: data.suggestion
+    analysis: validSuggestion.substring(0, 45) + "...", 
+    percentage: Math.round(validScore * 100),
+    suggested_reply: validSuggestion,
+    reply_professional: validSuggestion, 
+    reply_friendly: "Friendly: " + validSuggestion,         
+    reply_concise: "Concise: " + validSuggestion,
+    simple_summary: "Summary: " + validSuggestion
   };
 }
 
 async function callLocalBulkAnalysis(commentsArray) {
-  const response = await fetch("http://localhost:8000/analyze_bulk", {
+  const response = await fetch("http://127.0.0.1:8000/analyze_bulk", {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ comments: commentsArray })
+  });
+
+  if (!response.ok) throw new Error("Local Server connection error!");
+
+  return await response.json();
+}
+
+async function callLocalBulkAnalysis(commentsArray) {
+  const response = await fetch("http://127.0.0.1:8000/analyze_bulk", {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ comments: commentsArray })
@@ -225,7 +242,7 @@ function createDashboardHTML() {
             <div id="ns-comment-text" style="background: rgba(255,255,255,0.1); padding: 8px 12px; border-left: 2px solid #ccc; margin-bottom:10px; font-size:13px; color: #cbd5e1;"></div>
             
             <div id="ns-single-loading" style="display:none; color:#facc15; font-size: 13px; margin-top: 15px;">
-               <span style="display:inline-block; animation: spin 1s linear infinite;"></span> Live Analysis Active...
+               <span style="display:inline-block; animation: spin 1s linear infinite;">⏳</span> Live Analysis Active...
             </div>
             
             <div id="ns-single-result" style="display:none; margin-top: 15px;">
