@@ -37,54 +37,6 @@ if os.path.exists("nodsense.bin"):
 # ==========================================
 # 3. ENDPOINTS
 # ==========================================
-DEMO_CASES = {
-    "avl tree structure": {
-        "summary": "[Neutral/Constructive] The user acknowledges the privacy benefits of local execution but expresses valid technical concerns regarding the C++ engine's performance. Specifically, they are questioning how the AVL tree data structure handles concurrent edits, indicating a need for deeper technical validation.",
-        "score": 0.55,
-        "suggested_reply": "Great point! The engine uses fine-grained locking on the nodes to ensure safe concurrent edits without massive overhead.",
-        "reply_professional": "Thank you for your inquiry. The engine utilizes fine-grained locking on the AVL nodes to ensure thread-safe concurrent modifications with minimal overhead.",
-        "reply_friendly": "Great point! We actually use fine-grained locking on the nodes, so it handles concurrent edits smoothly without slowing things down!",
-        "reply_concise": "The engine uses fine-grained locking to safely handle concurrent edits.",
-        "simple_summary": "User likes the privacy but worries the C++ engine might be slow when multiple people edit at once."
-    },
-    "another 'game-changer'": {
-        "summary": "[Frustrated/Sarcastic] The user is highly sarcastic and visibly annoyed about broken features, specifically highlighting a disruption in the existing authentication flow. The comment underscores a severe lack of proper testing procedures and demands immediate quality assurance interventions.",
-        "score": 0.15,
-        "suggested_reply": "I apologize for the disruption. I'll pause the rollout and immediately add the missing unit tests for the auth flow.",
-        "reply_professional": "I sincerely apologize for the disruption. We will temporarily halt the rollout and prioritize implementing the missing unit tests for the authentication flow.",
-        "reply_friendly": "So sorry about the hassle! I'll pause the rollout right away and get those unit tests added for the auth flow. Thanks for your patience!",
-        "reply_concise": "Apologies. Pausing rollout to add missing auth unit tests immediately.",
-        "simple_summary": "User is very angry because the new update broke the login system and wasn't tested."
-    },
-    "enterprise security protocols": {
-        "summary": "[Cautious] The user maintains a neutral tone but is highly risk-aware, emphasizing the necessity of strict compliance with enterprise security protocols. They acknowledge the solid offline processing but prioritize thorough security audits before any code is merged into the main branch.",
-        "score": 0.45,
-        "suggested_reply": "Understood. I will run a full compliance audit on the local processing module before opening the PR.",
-        "reply_professional": "Understood. We will conduct a comprehensive compliance audit on the local processing module to ensure alignment with enterprise security protocols prior to submitting the PR.",
-        "reply_friendly": "Totally understand! I'll make sure to run a full security and compliance check on the module before we open the PR.",
-        "reply_concise": "Understood. Full compliance audit will be run before PR.",
-        "simple_summary": "User wants to make sure our code passes strict security checks before we use it."
-    },
-    "aligns perfectly with our q3 okrs": {
-        "summary": "[Strongly Agree] The user, likely speaking from a management or executive perspective, gives definitive approval for the project. They validate the strategic value of NodSense's privacy-first architecture by directly tying it to Q3 OKRs, and actively encourage fast-tracking the UI polish.",
-        "score": 0.95,
-        "suggested_reply": "Thank you! We will prioritize the UI polish and prepare it for the upcoming deployment cycle.",
-        "reply_professional": "Thank you for the approval. The team will now prioritize the UI refinement phase to prepare for the upcoming deployment cycle.",
-        "reply_friendly": "Awesome, thanks so much! We'll get right on polishing the UI so it's ready for deployment!",
-        "reply_concise": "Thank you. UI polish is prioritized for deployment.",
-        "simple_summary": "Manager loves the project and wants the UI finished quickly so we can launch it."
-    },
-    "lost on how to configure": {
-        "summary": "[Confused/Positive] The user shows initial enthusiasm and is impressed by the overall concept, but is currently blocked by technical setup issues. They are completely lost regarding the launch.json debugger configuration and are actively soliciting immediate pair-programming assistance.",
-        "score": 0.65,
-        "suggested_reply": "Glad you like it! I'll ping you on Slack right now and we can pair-program to get your VS Code configured.",
-        "reply_professional": "I appreciate your positive feedback. I will reach out to you directly to assist with the launch.json configuration in VS Code.",
-        "reply_friendly": "Glad you like it! Don't worry about the setup, I'll ping you right now and we can get it configured together!",
-        "reply_concise": "I will message you directly to help configure launch.json.",
-        "simple_summary": "User likes the tool but is stuck and needs help setting it up in VS Code."
-    }
-    
-}
 # CỔNG 1: PHÂN TÍCH ĐƠN LẺ (Cho nút quyển sách 📖)
 @app.post("/analyze")
 async def analyze(data: InputData):
