@@ -45,7 +45,7 @@ async def analyze(data: InputData):
 
     # 1. Dùng m_sum để Tóm tắt ngắn gọn (Quick Summary)
     inputs_sum = t_sum(f"Summarize: {text}", return_tensors="pt")
-    outputs_sum = m_sum.generate(inputs_sum["input_ids"], max_length=40)
+    outputs_sum = m_sum.generate(inputs_sum["input_ids"], max_length=150, min_length=5)
     simple_summary = t_sum.decode(outputs_sum[0], skip_special_tokens=True).replace("Summarize:", "").strip()
 
     # 2. Dùng m_gen để Phân tích tâm lý sâu (Long Summary / Analysis)
