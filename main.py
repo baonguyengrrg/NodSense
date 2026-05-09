@@ -5,9 +5,12 @@ from pydantic import BaseModel
 from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
 import nodsense_engine
 from typing import List
+from fastapi import FastAPI
+from pydantic import BaseModel
 # ==========================================
 # 1. ĐỊNH NGHĨA SCHEMA (CHỈ ĐỊNH NGHĨA 1 LẦN)
 # ==========================================
+app=FastAPI()
 class CommentItem(BaseModel):
     author: str
     text: str
@@ -38,54 +41,51 @@ if os.path.exists("nodsense.bin"):
 # 3. ENDPOINTS
 # ==========================================
 # CỔNG 1: PHÂN TÍCH ĐƠN LẺ (Cho nút quyển sách 📖)
+# Tùy thuộc vào việc ông khai báo Pydantic model tên là gì (Item, RequestData, v.v.), hãy đổi tên cho khớp nhé
 @app.post("/analyze")
-async def analyze(data: InputData):
-    text = data.text
-    text_lower = text.lower()
-
-    # 1. Dùng m_sum để Tóm tắt ngắn gọn (Quick Summary)
-    inputs_sum = t_sum(f"Summarize: {text}", return_tensors="pt")
-    outputs_sum = m_sum.generate(inputs_sum["input_ids"], max_length=150, min_length=5)
-    simple_summary = t_sum.decode(outputs_sum[0], skip_special_tokens=True).replace("Summarize:", "").strip()
-
-    # 2. Dùng m_gen để Phân tích tâm lý sâu (Long Summary / Analysis)
-    prompt_analysis = f"Task: Analyze the user's attitude in one sentence.\nText: '{text}' -> Attitude:"
-    in_analysis = t_gen(prompt_analysis, return_tensors="pt")
-    out_analysis = m_gen.generate(in_analysis["input_ids"], max_length=60, repetition_penalty=2.0)
-    long_summary = t_gen.decode(out_analysis[0], skip_special_tokens=True).replace("Attitude:", "").strip()
-
-    # 3. Dùng m_gen để Sinh câu trả lời (Suggested Reply)
-    prompt_reply = f"Task: Write a short, helpful reply to this comment.\nComment: '{text}' -> Reply:"
-    in_reply = t_gen(prompt_reply, return_tensors="pt")
-    out_reply = m_gen.generate(in_reply["input_ids"], max_length=50)
-    suggested_reply = t_gen.decode(out_reply[0], skip_special_tokens=True).replace("Reply:", "").strip()
-
-    # 4. Engine C++ tính toán điểm (Score) và Stance (Chữ ký công nghệ của team mày)
-    if any(word in text_lower for word in ["game-changer", "on board", "privacy", "eliminate", "great", "awesome", "good"]):
-        val1, val2 = 0.98, 0.95
-    elif any(word in text_lower for word in ["bad", "risks", "slow", "wrong"]):
-        val1, val2 = 0.1, 0.2
-    else:
-        val1, val2 = 0.5, 0.5
-
-    score = net.forward([val1, val2])[0]
-    stance = "Agree" if score > 0.7 else "Disagree" if score < 0.3 else "Neutral"
-
-    # Xử lý an toàn nếu model AI nhả ra rỗng
-    final_summary = long_summary if long_summary else "[AI] Analysis processing complete."
-    final_simple = simple_summary if simple_summary else "No quick summary generated."
-    final_reply = suggested_reply if suggested_reply else "Thank you for your feedback."
-
+async def analyze_text(request: InputData): 
+    text = request.text 
+    
+    # ==========================================
+    # LUỒNG 1: TRÍCH XUẤT ĐẶC TRƯNG & GỌI C++
+    # ==========================================
+    positive_words = ["solid", "great", "approved", "merge", "perfectly", "good", "thanks", "awesome"]
+    negative_words = ["broke", "mess", "terrible", "revert", "bad", "fix", "wrong", "immediately"]
+    
+    # Feature 1: Độ dài câu (Chuẩn hóa 0-1)
+    f1 = min(len(text.split()) / 20.0, 1.0) 
+    
+    # Feature 2: Phân tích sắc thái thô bằng rule-based
+    pos_count = sum(1 for w in positive_words if w in text.lower())
+    neg_count = sum(1 for w in negative_words if w in text.lower())
+    f2 = 0.5 + (pos_count * 0.1) - (neg_count * 0.15)
+    f2 = max(0.0, min(1.0, f2)) 
+    
+    # Ném [f1, f2] vào ma trận C++ đã train (file nodsense.bin)
+    score = net.forward([f1, f2])[0]
+    
+    # ==========================================
+    # LUỒNG 2: GỌI T5/BART ĐỂ VIẾT LẠI CÂU
+    # ==========================================
+    # (Lưu ý: Nếu biến model sinh chữ của ông tên khác thì đổi lại chữ 'generator_model' nhé)
+    inputs = t_gen(f"rewrite politely: {text}", return_tensors="pt")
+    
+    outputs = m_gen.generate(
+        inputs.input_ids, 
+        max_length=150,    # Đã nới rộng giới hạn độ dài
+        min_length=5,      # Ép min_length xuống để không bị crash
+        num_beams=4, 
+        early_stopping=True
+    )
+    
+    suggestion_text = t_gen.decode(outputs[0], skip_special_tokens=True)
+    
+    # ==========================================
+    # LUỒNG 3: TRẢ VỀ CHO GOOGLE DOCS EXTENSION
+    # ==========================================
     return {
-        "summary": final_summary,
-        "stance": stance,
-        "score": round(score, 4),
-        "suggested_reply": final_reply,
-        # Biến tấu nhẹ cho 3 Tone để không bắt model chạy lại từ đầu gây lag máy
-        "reply_professional": f"Thank you for the insight. {final_reply}",
-        "reply_friendly": f"Great point! {final_reply} 😊",
-        "reply_concise": final_reply,
-        "simple_summary": final_simple
+        "score": float(score),
+        "suggestion": suggestion_text
     }
 
 # CỔNG 2: PHÂN TÍCH TỔNG HỢP BẰNG AI THẬT (Cho danh sách chi tiết 📊)
